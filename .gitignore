@@ -1,0 +1,38 @@
+### IntelliJ IDEA ###
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+### VS Code ###
+.vscode/
+
+### Gradle / Maven ###
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+target/
+
+### Java ###
+*.class
+hs_err_pid*
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Logs ###
+logs/
+*.log
+
+### 로컬 환경변수·비밀값 ###
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+
+### Docker / k8s 로컬 데이터 ###
+docker/data/
+*.kubeconfig
