@@ -67,7 +67,7 @@ erDiagram
 erDiagram
     category {
         BIGINT id PK
-        BIGINT parent_id FK "NULL 이면 최상위 (추정: 2단계)"
+        BIGINT parent_id FK "NULL 이면 최상위 (3단계)"
         VARCHAR name
     }
     product {
