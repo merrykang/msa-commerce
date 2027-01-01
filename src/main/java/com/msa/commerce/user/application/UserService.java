@@ -19,10 +19,9 @@ public class UserService {
 
     @Transactional
     public UserRegisterResponse registerUser(UserRegisterRequest dto) {
-        // 사용자 중복 체크
+        // 동시 가입 레이스는 해당 검사를 통과할 수 있음. 이 경우 DB의 unique 제약이 최후 방어선
         if (userRepository.existsByEmail(dto.email())) throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
 
-        // 유저 객체 생성 및 저장
         User user = User.builder()
                 .email(dto.email())
                 .password(passwordEncoder.encode(dto.password()))

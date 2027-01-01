@@ -2,14 +2,13 @@ package com.msa.commerce.user.domain;
 
 import com.msa.commerce.common.domain.BaseEntity;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Entity
@@ -35,7 +34,7 @@ public class User extends BaseEntity {
     String phone;
 
     @Column(nullable = false, length = 20)
-    @Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.STRING)  // 기본값인 ORDINAL(숫자)는 enum 순서가 바뀌면 기존 데이터가 오염됨
     UserRole role;
 
     @Column(name = "zip_code", length = 10)
@@ -59,6 +58,8 @@ public class User extends BaseEntity {
     @Column(name = "withdrawn_at")
     LocalDateTime withdrawnAt;
 
+    // 초기 상태(role=USER, 활성, 실패 0회)를 생성자가 강제
+    // 호출부가 빠뜨리거나 임의 role로 가입할 수 없음
     @Builder
     private User(String email, String password, String name, String phone) {
         this.email = email;
@@ -68,5 +69,36 @@ public class User extends BaseEntity {
         this.role = UserRole.USER;
         this.failedLoginCount = 0;
         this.isActive = true;
+    }
+
+    /**
+     * 로그인 관련 변수, 메서드
+     */
+    static final int MAX_FAILED_LOGIN = 5;
+    static final int LOCK_MINUTES = 10;
+
+    // 잠금 여부는 별도 boolean 컬럼이 아니라 시각 비교로 판정
+    // 10분 지나면 아무 update 없이 저절로 풀림. 해제 배치, 스케줄러 필요 없음
+    public boolean isLocked() {
+        return lockedUntil != null && LocalDateTime.now().isBefore(lockedUntil);
+    }
+
+    // 423 응답에 남은 잠금 시간 안내
+    public String remainingLockMessage() {
+        long minutes = Duration.between(LocalDateTime.now(), lockedUntil).toMinutes() + 1;
+        return "로그인이 잠겼습니다. 약 " + minutes + "분 후 다시 시도해 주세요.";
+    }
+
+    public void recordLoginFailure() {
+        this.failedLoginCount++;
+        if (this.failedLoginCount >= MAX_FAILED_LOGIN) {
+            this.lockedUntil = LocalDateTime.now().plusMinutes(LOCK_MINUTES);
+            this.failedLoginCount = 0;  // 잠금이 풀린 뒤 실패 로그인 횟수 리셋
+        }
+    }
+
+    public void resetLoginFailure() {
+        this.failedLoginCount = 0;
+        this.lockedUntil = null;
     }
 }
